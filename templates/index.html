@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transcripción local · Cohere</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; color: #1c2430; background: #f3f5f3; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 850px; margin: 0 auto; padding: 50px 20px 70px; }
+    .eyebrow { color: #317462; font-size: .8rem; letter-spacing: .12em; font-weight: 750; }
+    h1 { font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -.045em; margin: 10px 0; }
+    .intro, .muted { color: #62716c; line-height: 1.6; }
+    .card { background: white; border: 1px solid #dce5df; border-radius: 18px; padding: 26px; margin-top: 24px; box-shadow: 0 8px 30px #17382a0a; }
+    label { display: block; font-weight: 650; margin-bottom: 8px; }
+    input[type=file], input[type=number], select, textarea { width: 100%; border: 1px solid #cbd8d1; border-radius: 9px; padding: 12px; font: inherit; background: white; color: inherit; }
+    input[type=file] { padding: 18px; border-style: dashed; height: 62px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 20px; }
+    button, .download { border: 0; border-radius: 9px; padding: 12px 18px; font: inherit; font-weight: 650; cursor: pointer; }
+    button.primary { background: #216b56; color: white; margin-top: 22px; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .actions button { background: #edf4f0; color: #195d49; }
+    .sources { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .source { border: 1px solid #dce5df; border-radius: 12px; padding: 18px; min-width: 0; display: flex; flex-direction: column; }
+    .source h2 { margin: 0 0 8px; font-size: 1rem; }
+    .source p { margin: 0 0 14px; }
+    .recorder { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: auto; }
+    .recorder button { background: #edf4f0; color: #195d49; min-height: 62px; }
+    .recorder button.recording { background: #a13232; color: white; }
+    .button-icon { display: inline-block; width: 18px; height: 18px; flex: 0 0 18px; vertical-align: middle; }
+    .recorder button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; }
+    .dictation-card > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .dictation-card > summary::-webkit-details-marker { display: none; }
+    .dictation-card > summary::after { content: '+'; font-size: 1.45rem; line-height: 1; color: #216b56; }
+    .dictation-card[open] > summary::after { content: '−'; }
+    .dictation-card > summary strong { font-size: 1.15rem; }
+    .dictation-card > summary span { display: block; margin-top: 4px; color: #62716c; font-size: .9rem; }
+    .shortcut-action { display: flex; flex-direction: column; }
+    .shortcut-action label { visibility: hidden; }
+    .dictation-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 46px; background: #216b56; color: white; }
+    .dictation-toggle.is-active { background: #a13232; }
+    .recording-time { color: #a13232; font-variant-numeric: tabular-nums; font-weight: 650; }
+    .progress-wrap { margin-top: 20px; }
+    progress { display: block; width: 100%; height: 16px; accent-color: #216b56; }
+    .progress-caption { margin: 8px 0 0; color: #62716c; font-size: .9rem; }
+    textarea { min-height: 220px; resize: vertical; line-height: 1.6; }
+    #status { margin: 16px 0 0; white-space: pre-wrap; line-height: 1.5; }
+    .error { color: #a02d2d; }
+    .small { font-size: .9rem; }
+    details.options { margin-top: 20px; border: 1px solid #dce5df; border-radius: 12px; }
+    details.options > summary { cursor: pointer; font-weight: 700; padding: 17px; }
+    .options-content { padding: 0 17px 17px; }
+    .options-content .grid { margin-top: 0; }
+    .hint { margin: 6px 0 0; font-size: .82rem; line-height: 1.45; color: #62716c; }
+    .check { display: flex; align-items: flex-start; gap: 10px; margin-top: 18px; }
+    .check input { margin-top: 5px; }
+    .check label { margin: 0; }
+    .timestamps { margin-top: 20px; }
+    .timestamps summary { cursor: pointer; font-weight: 650; }
+    .timestamps textarea { margin-top: 12px; min-height: 140px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 550px) { main { padding-top: 30px; } .grid, .sources { grid-template-columns: 1fr; } .card { padding: 20px; } }
+  </style>
+</head>
+<body><main>
+  <div class="eyebrow">COHERE TRANSCRIBE 2 NANO</div>
+  <h1>Transcripción local</h1>
+  <p class="intro">Convierte audio o video en texto usando los recursos de tu computador.</p>
+  <p id="version-warning" class="error" hidden>Esta pestaña está conectada a una versión anterior. Reinicia la aplicación para activar las opciones adicionales.</p>
+  <form class="card" id="form">
+    <div class="sources">
+      <div class="source">
+        <h2>Archivo de audio o video</h2>
+        <p class="muted small">Selecciona un archivo de hasta 500 MB.</p>
+        <label for="audio" class="small">Seleccionar archivo</label>
+        <input id="audio" name="audio" type="file" accept="audio/*,video/*,.m4a,.mkv,.opus">
+      </div>
+      <div class="source">
+        <h2>Grabar audio</h2>
+        <p class="muted small">Se transcribe automáticamente al detener.</p>
+        <div class="recorder"><button type="button" id="record"><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-3 0h6"></path></svg><span id="record-label">Grabar con micrófono</span></button><span id="recording-time" class="recording-time" hidden>● 00:00</span></div>
+      </div>
+    </div>
+    <details class="options">
+      <summary>Opciones adicionales</summary>
+      <div class="options-content">
+        <div class="grid">
+          <div><label for="device">Procesador</label><select id="device" class="advanced-control"><option value="auto">Automático (recomendado)</option><option value="cpu">CPU</option><option value="cuda">GPU NVIDIA (CUDA)</option></select><p class="hint">La GPU requiere una instalación de PyTorch compatible.</p></div>
+          <div><label for="beams">Cantidad de opciones que evalúa el modelo</label><select id="beams" class="advanced-control"><option value="1">1 opción · Rápido (recomendado)</option><option value="2">2 opciones</option><option value="3">3 opciones</option><option value="4">4 opciones</option><option value="5">5 opciones</option><option value="6">6 opciones</option></select><p class="hint">El modelo explora más formas posibles de escribir lo que oye y entrega un solo texto. Más opciones requieren más tiempo y no siempre mejoran el resultado.</p></div>
+          <div><label for="chunk-seconds">Duración del fragmento</label><select id="chunk-seconds" class="advanced-control"><option value="35">Hasta 35 segundos (recomendado)</option><option value="30">Hasta 30 segundos</option><option value="20">Hasta 20 segundos</option><option value="10">Hasta 10 segundos</option></select><p class="hint">Los cortes se buscan cerca de una pausa.</p></div>
+          <div><label for="temperature">Temperatura</label><select id="temperature" class="advanced-control"><option value="0">0 · Sin variación (recomendado)</option><option value="0.1">0,1</option><option value="0.2">0,2</option><option value="0.3">0,3</option><option value="0.4">0,4</option><option value="0.5">0,5</option><option value="0.6">0,6</option><option value="0.7">0,7</option><option value="0.8">0,8</option><option value="0.9">0,9</option><option value="1">1</option></select><p class="hint">0 mantiene el resultado determinista; valores mayores introducen variación.</p></div>
+          <div><label for="max-tokens">Límite de texto por fragmento</label><input id="max-tokens" class="advanced-control" type="number" min="0" max="480" step="1" value="0"><p class="hint">0 usa el límite del modelo. También puedes indicar entre 16 y 480 unidades de texto.</p></div>
+        </div>
+        <div class="check"><input id="timestamps" class="advanced-control" type="checkbox"><div><label for="timestamps">Generar marcas de tiempo por palabra</label><p class="hint">Puedes consultarlas y descargarlas al terminar. Requieren que el modelo evalúe 1 opción.</p></div></div>
+      </div>
+    </details>
+    <div class="grid">
+      <div><label for="language">Idioma</label><select id="language" name="language">
+        <option value="es">Español</option><option value="">Detección automática</option><option value="en">Inglés</option><option value="pt">Portugués</option><option value="fr">Francés</option><option value="de">Alemán</option><option value="it">Italiano</option><option value="ar">Árabe</option><option value="zh">Chino mandarín</option><option value="ko">Coreano</option><option value="el">Griego</option><option value="nl">Neerlandés</option><option value="ja">Japonés</option><option value="pl">Polaco</option><option value="vi">Vietnamita</option>
+      </select></div>
+      <div><label for="mode">Estilo</label><select id="mode" name="mode"><option value="verbatim">Literal, con repeticiones</option><option value="clean">Limpio, sin muletillas</option></select></div>
+    </div>
+    <button class="primary" id="submit" type="submit">Transcribir</button>
+    <div id="progress-wrap" class="progress-wrap" hidden>
+      <progress id="progress" max="4" value="0" aria-label="Estado de la transcripción"></progress>
+      <p id="progress-caption" class="progress-caption"></p>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <p class="muted small">La primera vez se descarga el modelo desde Hugging Face. Las siguientes transcripciones usan la copia local.</p>
+  </form>
+  <details class="card dictation-card">
+    <summary><div><strong>Dictado con atajo de teclado</strong><span>Configura y activa tu combinación para dictar en Windows.</span></div></summary>
+    <p class="muted">Elige una combinación y actívala para dictar desde otras aplicaciones de Windows. Púlsala dos veces para comenzar y una vez más para detener y transcribir.</p>
+    <div class="grid">
+      <div><label for="shortcut-modifiers">Combinación de teclas</label><select id="shortcut-modifiers"><option value="2">Ctrl +</option><option value="1">Alt +</option><option value="6">Ctrl + Shift +</option><option value="3">Ctrl + Alt +</option><option value="5">Alt + Shift +</option></select></div>
+      <div><label for="shortcut-key">Tecla del atajo</label><select id="shortcut-key"></select></div>
+      <div><label for="dictation-action">Al terminar</label><select id="dictation-action"><option value="paste">Copiar y pegar en el campo activo</option><option value="clipboard">Solo copiar al portapapeles</option></select></div>
+      <div class="shortcut-action"><label aria-hidden="true">Activación</label><button type="button" id="global-dictation" class="dictation-toggle" disabled><svg class="button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-3 0h6"></path></svg><span id="dictation-button-label">Comprobando atajo…</span></button></div>
+    </div>
+    <p id="dictation-status" class="small" role="status" aria-live="polite"></p>
+    <p class="muted small">Si eliges pegar, se hará solo cuando el mismo campo editable siga enfocado. La combinación elegida quedará reservada mientras el atajo esté activado. Se usa el idioma y estilo seleccionados al activarlo.</p>
+  </details>
+  <section class="card" id="result" hidden>
+    <label for="transcript">Transcripción</label>
+    <textarea id="transcript" spellcheck="true"></textarea>
+    <div class="actions"><button type="button" id="copy">Copiar texto</button><button type="button" id="download">Descargar .txt</button></div>
+    <details class="timestamps" id="timestamps-result" hidden><summary>Marcas de tiempo por palabra</summary><p id="alignment-warning" class="hint"></p><textarea id="timed-text" readonly aria-label="Marcas de tiempo por palabra"></textarea><div class="actions"><button type="button" id="download-timestamps">Descargar marcas de tiempo (.json)</button></div></details>
+  </section>
+</main>
+<script>
+  const form = document.querySelector('#form'), submit = document.querySelector('#submit'), status = document.querySelector('#status'), transcript = document.querySelector('#transcript'), result = document.querySelector('#result');
+  const audio = document.querySelector('#audio'), record = document.querySelector('#record'), recordLabel = document.querySelector('#record-label'), recordingTime = document.querySelector('#recording-time');
+  const progressWrap = document.querySelector('#progress-wrap'), progress = document.querySelector('#progress'), caption = document.querySelector('#progress-caption');
+  const language = document.querySelector('#language'), mode = document.querySelector('#mode');
+  const device = document.querySelector('#device'), beams = document.querySelector('#beams'), chunkSeconds = document.querySelector('#chunk-seconds'), temperature = document.querySelector('#temperature'), maxTokens = document.querySelector('#max-tokens'), timestamps = document.querySelector('#timestamps');
+  const advancedControls = document.querySelectorAll('.advanced-control'), timestampsResult = document.querySelector('#timestamps-result'), timedText = document.querySelector('#timed-text');
+  const dictationButton = document.querySelector('#global-dictation'), dictationButtonLabel = document.querySelector('#dictation-button-label'), dictationStatus = document.querySelector('#dictation-status'), shortcutModifiers = document.querySelector('#shortcut-modifiers'), shortcutKey = document.querySelector('#shortcut-key'), dictationAction = document.querySelector('#dictation-action');
+  for (let code = 65; code <= 90; code++) shortcutKey.add(new Option(String.fromCharCode(code), String(code), false, code === 75));
+  for (let code = 48; code <= 57; code++) shortcutKey.add(new Option(String.fromCharCode(code), String(code)));
+  shortcutKey.add(new Option('Espacio', '32'));
+  for (let code = 112; code <= 123; code++) shortcutKey.add(new Option(`F${code - 111}`, String(code)));
+  try {
+    const settings = JSON.parse(localStorage.getItem('dictationSettings') || '{}');
+    if ([...shortcutModifiers.options].some(option => option.value === settings.modifiers)) shortcutModifiers.value = settings.modifiers;
+    if ([...shortcutKey.options].some(option => option.value === settings.key)) shortcutKey.value = settings.key;
+    if ([...dictationAction.options].some(option => option.value === settings.action)) dictationAction.value = settings.action;
+  } catch (_) { /* Storage can be unavailable in private environments. */ }
+  function saveDictationSettings() {
+    try { localStorage.setItem('dictationSettings', JSON.stringify({modifiers: shortcutModifiers.value, key: shortcutKey.value, action: dictationAction.value})); } catch (_) {}
+  }
+  [shortcutModifiers, shortcutKey, dictationAction].forEach(control => control.addEventListener('change', saveDictationSettings));
+  let dictationActive = false;
+  let timedWords = [];
+  fetch('/version-aplicacion', {cache: 'no-store'}).then(response => {
+    if (!response.ok) return null;
+    return response.json();
+  }).then(version => {
+    if (!version?.advanced_options) document.querySelector('#version-warning').hidden = false;
+  }).catch(() => {});
+  const stages = { preparing: 'Preparando el audio', loading: 'Cargando el modelo', processing: 'Transcribiendo el audio', finishing: 'Preparando el resultado' };
+  let recorder = null, stream = null, chunks = [], timer = null, recordingFailed = false, busy = false;
+
+  function updateDictation(active, profile) {
+    if (active && profile) {
+      shortcutModifiers.value = String(profile.modifiers); shortcutKey.value = String(profile.key); dictationAction.value = profile.action;
+    }
+    dictationActive = active;
+    dictationButtonLabel.textContent = active ? 'Desactivar atajo' : 'Activar atajo';
+    dictationButton.classList.toggle('is-active', active);
+    dictationStatus.textContent = active ? `Atajo habilitado · ${shortcutModifiers.selectedOptions[0].text} ${shortcutKey.selectedOptions[0].text}` : 'Atajo desactivado';
+    dictationStatus.className = 'small';
+    [shortcutModifiers, shortcutKey, dictationAction].forEach(control => { control.disabled = active; });
+    dictationButton.disabled = false;
+  }
+  fetch('/dictado/estado', {cache: 'no-store'}).then(response => {
+    if (!response.ok) throw new Error('Reinicia la aplicación para habilitar el dictado global.');
+    return response.json();
+  }).then(data => updateDictation(data.active, data.profile)).catch(error => {
+    dictationStatus.className = 'small error'; dictationStatus.textContent = error.message;
+    dictationButtonLabel.textContent = 'Atajo no disponible';
+  });
+  setInterval(async () => {
+    if (!dictationActive || dictationButton.disabled) return;
+    try {
+      const response = await fetch('/dictado/estado', {cache: 'no-store'});
+      if (response.ok) {
+        const data = await response.json();
+        if (!data.active) {
+          updateDictation(false);
+          dictationStatus.textContent = 'El atajo se desactivó. Puedes volver a activarlo.';
+        }
+      }
+    } catch (_) { /* Keep the current state until the server is reachable. */ }
+  }, 5000);
+  dictationButton.addEventListener('click', async () => {
+    dictationButton.disabled = true;
+    try {
+      const url = dictationActive ? '/dictado/desactivar' : '/dictado/activar';
+      const response = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({language: language.value, mode: mode.value, modifiers: Number(shortcutModifiers.value), key: Number(shortcutKey.value), action: dictationAction.value})});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'No se pudo cambiar el atajo.');
+      if (!dictationActive) saveDictationSettings();
+      updateDictation(data.active, data.profile);
+    } catch (error) {
+      dictationStatus.className = 'small error'; dictationStatus.textContent = error.message || 'No se pudo cambiar el atajo.';
+      dictationButton.disabled = false;
+    }
+  });
+
+  function setBusy(value) {
+    busy = value;
+    submit.disabled = value; record.disabled = value; audio.disabled = value; language.disabled = value; mode.disabled = value;
+    advancedControls.forEach(control => { control.disabled = value; });
+  }
+  function validateOptions() {
+    if (!temperature.reportValidity() || !maxTokens.reportValidity()) return false;
+    if (Number(maxTokens.value) !== 0 && Number(maxTokens.value) < 16) { showError('El límite debe ser 0 o un número entre 16 y 480.'); return false; }
+    if (timestamps.checked && Number(beams.value) !== 1) { showError('Para generar marcas de tiempo, selecciona 1 opción para la búsqueda.'); return false; }
+    return true;
+  }
+  function showError(message) {
+    status.className = 'error'; status.textContent = message;
+    progressWrap.hidden = true;
+  }
+  function stopTracks() {
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null; clearInterval(timer); timer = null;
+    recordingTime.hidden = true; recordLabel.textContent = 'Grabar con micrófono'; record.classList.remove('recording');
+  }
+  function upload(file) {
+    return new Promise((resolve, reject) => {
+      const data = new FormData();
+      data.append('audio', file, file.name || 'grabacion.webm');
+      data.append('language', language.value); data.append('mode', mode.value);
+      data.append('device', device.value); data.append('beams', beams.value); data.append('chunk_seconds', chunkSeconds.value);
+      data.append('temperature', temperature.value); data.append('max_tokens', maxTokens.value); data.append('timestamps', String(timestamps.checked));
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/transcribir'); xhr.responseType = 'json';
+      xhr.upload.onprogress = event => {
+        if (event.lengthComputable) {
+          progress.max = 100; progress.value = Math.round(event.loaded / event.total * 100);
+          caption.textContent = `Enviando audio a la aplicación local: ${progress.value} %`;
+        } else { progress.removeAttribute('value'); caption.textContent = 'Enviando audio a la aplicación local…'; }
+      };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300 && xhr.response?.job_id) resolve(xhr.response.job_id);
+        else reject(new Error(xhr.response?.error || 'No se pudo iniciar la transcripción.'));
+      };
+      xhr.onerror = () => reject(new Error('No se pudo conectar con la aplicación local.'));
+      xhr.onabort = () => reject(new Error('Se interrumpió el envío del audio.'));
+      xhr.send(data);
+    });
+  }
+  async function poll(jobId) {
+    let failures = 0;
+    for (;;) {
+      let response;
+      try {
+        response = await fetch(`/transcripciones/${encodeURIComponent(jobId)}`, {cache: 'no-store'});
+        failures = 0;
+      } catch (error) {
+        if (++failures >= 3) throw new Error('Se perdió la conexión con la aplicación local. Recarga la página para volver a consultar el resultado.');
+        await new Promise(resolve => setTimeout(resolve, 1500)); continue;
+      }
+      const data = await response.json();
+      if (!response.ok || data.state === 'error') {
+        sessionStorage.removeItem('transcriptionJob');
+        throw new Error(data.error || 'Ocurrió un error al consultar la transcripción.');
+      }
+      if (data.state === 'done') {
+        sessionStorage.removeItem('transcriptionJob');
+        progress.max = 100; progress.value = 100; caption.textContent = 'Transcripción completada.';
+        transcript.value = data.text; result.hidden = false;
+        timedWords = data.timestamps || [];
+        timestampsResult.hidden = !timedWords.length && !(data.alignment_warnings || []).length;
+        timedText.value = timedWords.map(word => `${formatTime(word.start)} – ${formatTime(word.end)}  ${word.text}`).join('\n');
+        document.querySelector('#alignment-warning').textContent = (data.alignment_warnings || []).join(' ');
+        status.textContent = `Listo · ${data.device} · Audio: ${data.audio_seconds} s · Procesamiento: ${data.seconds} s`;
+        return;
+      }
+      if (data.state === 'processing' && data.chunks_total) {
+        progress.max = 100; progress.value = data.progress;
+        caption.textContent = `Transcribiendo el audio: ${data.progress} % · Fragmentos ${data.chunks_done} de ${data.chunks_total}`;
+        status.textContent = 'El porcentaje aumenta al terminar cada fragmento; el tiempo puede variar.';
+      } else {
+        progress.removeAttribute('value');
+        caption.textContent = `Etapa ${data.stage} de 4 · ${stages[data.state] || 'Procesando'}…`;
+        status.textContent = data.state === 'loading' ? 'La primera carga puede tardar varios minutos.' : 'El tiempo de cada etapa depende del audio y de tu computador.';
+      }
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+  }
+  async function transcribeFile(file) {
+    if (!file || !file.size) { showError('Selecciona o graba un audio que no esté vacío.'); return; }
+    if (file.size > 499 * 1024 * 1024) { showError('El archivo supera el límite de 500 MB.'); return; }
+    setBusy(true); result.hidden = true; timestampsResult.hidden = true; status.className = ''; status.textContent = 'Enviando audio…';
+    progressWrap.hidden = false; progress.removeAttribute('value'); caption.textContent = 'Enviando audio a la aplicación local…';
+    try {
+      const jobId = await upload(file);
+      sessionStorage.setItem('transcriptionJob', jobId);
+      await poll(jobId);
+    } catch (error) { showError(error.message || 'No se pudo conectar con la aplicación local.'); }
+    finally { setBusy(false); }
+  }
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!busy && !recorder && validateOptions()) transcribeFile(audio.files[0]);
+  });
+  record.addEventListener('click', async () => {
+    if (recorder && recorder.state === 'recording') { record.disabled = true; recorder.stop(); return; }
+    if (busy) return;
+    if (!validateOptions()) return;
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      showError('Tu navegador no admite grabación de audio. Prueba con Chrome o Edge en localhost.'); return;
+    }
+    setBusy(true); status.className = ''; status.textContent = 'Solicitando acceso al micrófono…';
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      chunks = []; recordingFailed = false; recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+      recorder.onerror = () => { recordingFailed = true; showError('No se pudo completar la grabación. Revisa el micrófono e inténtalo nuevamente.'); };
+      recorder.onstop = () => {
+        const type = recorder.mimeType || 'audio/webm';
+        const file = new File(chunks, 'grabacion', {type});
+        stopTracks(); recorder = null; record.disabled = false;
+        setBusy(false);
+        if (!recordingFailed) transcribeFile(file);
+      };
+      recorder.start();
+      submit.disabled = true; audio.disabled = true; language.disabled = true; mode.disabled = true;
+      advancedControls.forEach(control => { control.disabled = true; });
+      record.disabled = false; record.classList.add('recording'); recordLabel.textContent = 'Detener y transcribir';
+      recordingTime.hidden = false; const started = Date.now();
+      const updateTime = () => { const seconds = Math.floor((Date.now() - started) / 1000); recordingTime.textContent = `● ${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`; };
+      updateTime(); timer = setInterval(updateTime, 1000);
+      progressWrap.hidden = true; status.textContent = 'Grabando… Pulsa el botón para detener y transcribir.';
+    } catch (error) {
+      stopTracks(); recorder = null; setBusy(false);
+      showError(error.name === 'NotAllowedError' ? 'Permite el acceso al micrófono en tu navegador e inténtalo de nuevo.' : 'No se pudo acceder al micrófono. Comprueba que esté conectado y disponible.');
+    }
+  });
+  const pendingJob = sessionStorage.getItem('transcriptionJob');
+  if (pendingJob) {
+    setBusy(true); progressWrap.hidden = false; status.textContent = 'Recuperando el estado de la transcripción…';
+    poll(pendingJob).catch(error => showError(error.message)).finally(() => setBusy(false));
+  }
+  document.querySelector('#copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(transcript.value); status.textContent = 'Texto copiado.'; }
+    catch { transcript.focus(); transcript.select(); status.textContent = 'Selecciona el texto y cópialo con Ctrl+C.'; }
+  });
+  document.querySelector('#download').addEventListener('click', () => {
+    const url = URL.createObjectURL(new Blob([transcript.value], {type: 'text/plain;charset=utf-8'}));
+    const link = document.createElement('a'); link.href = url; link.download = 'transcripcion.txt'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  function formatTime(seconds) {
+    const minutes = Math.floor(seconds / 60), remainder = (seconds % 60).toFixed(2).padStart(5, '0');
+    return `${String(minutes).padStart(2, '0')}:${remainder}`;
+  }
+  document.querySelector('#download-timestamps').addEventListener('click', () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(timedWords, null, 2)], {type: 'application/json;charset=utf-8'}));
+    const link = document.createElement('a'); link.href = url; link.download = 'marcas-de-tiempo.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+</script>
+</body></html>

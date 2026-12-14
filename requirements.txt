@@ -1,0 +1,11 @@
+Flask>=3.1,<4
+transformers>=5.27.0,<6
+torch>=2.6
+accelerate>=1.6
+soundfile>=0.13
+soxr>=0.5
+torchaudio>=2.11,<2.12
+sounddevice>=0.5,<0.6
+uiautomation>=2.0,<3
+pyperclip>=1.9,<2
+psutil>=5.9
